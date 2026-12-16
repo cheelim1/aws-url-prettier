@@ -79,9 +79,15 @@ test("direct and compressed reports preserve filters in the current session", as
   assert.ok(copied.length < report.length);
   assert.ok(copied.startsWith(base + "awsUrlPrettier="));
   const compressed = copied;
+  await elements.copyMessage.click();
+  assert.ok(copied.includes("2026-06-01 to 2026-11-30 · 2 filters · By Pod · Monthly"));
+  assert.ok(copied.includes("AWS URL Prettier 1.2+"));
+  assert.ok(copied.includes("https://github.com/cheelim1/aws-url-prettier#chrome-extension"));
+  assert.ok(copied.endsWith(compressed));
+  assert.ok(!copied.includes("123456789012"));
   const script = source("report.js") + "\n" + source("open-report.js");
   let restored;
-  const location = { pathname: "/costmanagement/home", hash: new URL(copied).hash, replace: hash => { restored = hash; } };
+  const location = { pathname: "/costmanagement/home", hash: new URL(compressed).hash, replace: hash => { restored = hash; } };
   const context = { ...codecs, window: { addEventListener() {} }, location, document: { querySelector: () => null } };
   await runInNewContext(script, { ...context });
   assert.equal(restored, new URL(fixed).hash);
@@ -134,4 +140,28 @@ test("direct and compressed reports preserve filters in the current session", as
   assert.equal(elements.urlDisplay.textContent, base.slice(0, -1));
   elements.ssoModeBtn.click();
   assert.ok(elements.urlDisplay.textContent.endsWith(encodeURIComponent(base.slice(0, -1))));
+});
+
+test("share message escapes report text and falls back when rich copy fails", async () => {
+  let rich, plain;
+  const clipboard = {
+    write: async ([item]) => { rich = item; },
+    writeText: async text => { plain = text; },
+  };
+  const write = runInNewContext(popup + "\nwriteReportMessage", {
+    document: { addEventListener() {} }, navigator: { clipboard },
+    URL, URLSearchParams, Blob, ClipboardItem: class { constructor(data) { return data; } },
+  });
+  const report = "https://us-east-1.console.aws.amazon.com/costmanagement/home#/cost-explorer?";
+  const link = report + "awsUrlPrettier=abc";
+  const url = report + "historicalRelativeRange=LAST_6_MONTHS&groupBy=%5B%22%3Cb%3EPod%3C%2Fb%3E%22%5D";
+  await write(url, link);
+  const html = await rich["text/html"].text();
+  assert.ok(html.includes("Rolling dates · By &lt;b&gt;Pod&lt;/b&gt;"));
+  assert.ok(html.includes(`href="${link}"`));
+  assert.ok(html.indexOf("unfiltered costs") < html.indexOf(link));
+  clipboard.write = async () => { throw new Error("Unsupported format"); };
+  await write(url, link);
+  assert.equal(plain, await rich["text/plain"].text());
+  assert.ok(plain.endsWith(link));
 });

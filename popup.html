@@ -37,6 +37,7 @@
     p { margin: 8px 0 0; }
     details { border-top: 1px solid #2a384b; }
     summary { padding: 12px 0; color: #c7d7ea; font-size: 13px; }
+    #copyMessage { margin-top: 10px; }
     #shortReport, #copySteps { margin: 10px 0 14px; width: 100%; }
     #modeToggle { margin-bottom: 10px; padding: 3px; background: #0a111c; border-radius: 9px; }
     #modeToggle button { flex: 1; background: transparent; color: #b3c4d9; padding: 6px; }
@@ -101,6 +102,7 @@
     <details id="shareReport" hidden>
       <summary>Compressed link · Requires extension</summary>
       <p id="requirement">Use this for long reports only if recipients have AWS URL Prettier 1.2+. Otherwise AWS may show an unfiltered view.</p>
+      <button id="copyMessage" class="primary" aria-live="polite" aria-describedby="requirement">Copy message with install instructions</button>
       <button id="shortReport" aria-live="polite" aria-describedby="requirement">Copy compressed report link</button>
     </details>
     <form id="reportForm" hidden>

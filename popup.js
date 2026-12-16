@@ -159,6 +159,37 @@ async function compressedReportLink(url) {
   return report.href;
 }
 
+async function writeReportMessage(url, link) {
+  const params = new URLSearchParams(new URL(url).hash.slice(reportPrefix.length));
+  const start = params.get("startDate");
+  const end = params.get("endDate");
+  const rolling = ["historicalRelativeRange", "futureRelativeRange"].some(key =>
+    params.has(key) && params.get(key) !== "CUSTOM"
+  );
+  const dates = rolling ? "Rolling dates" : start && end ? start + " to " + end : "";
+  const title = ["AWS Cost Explorer", dates, reportSummary(params)].filter(Boolean).join(" · ");
+  const install = "https://github.com/cheelim1/aws-url-prettier#chrome-extension";
+  const warning = "Enable AWS URL Prettier 1.2+ before opening. Otherwise AWS may show unfiltered costs.";
+  const text = [title, warning, "Install or update: " + install, "Open filtered report: " + link].join("\n");
+
+  if (navigator.clipboard.write && typeof ClipboardItem !== "undefined") {
+    const escape = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    const html = `<strong>${escape(title)}</strong><br>${warning} ` +
+      `<a href="${install}">Install or update</a><br><a href="${escape(link)}">Open filtered report</a>`;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/plain": new Blob([text], { type: "text/plain" }),
+        "text/html": new Blob([html], { type: "text/html" }),
+      })]);
+      return;
+    } catch {
+      // Some browsers allow only plain text clipboard writes.
+    }
+  }
+  await navigator.clipboard.writeText(text);
+}
+
 async function init() {
   const urlDisplay = document.getElementById("urlDisplay");
   const copyBtn = document.getElementById("copyBtn");
@@ -285,12 +316,13 @@ async function init() {
   cleanBtn.addEventListener("click", () => setMode("clean"));
   setMode(mode);
 
-  async function copy(button, url) {
+  async function copy(button, value, messageUrl) {
     if (button.disabled) return;
     button.disabled = true;
     const label = button.textContent;
     try {
-      await navigator.clipboard.writeText(await url);
+      if (messageUrl) await writeReportMessage(messageUrl, await value);
+      else await navigator.clipboard.writeText(await value);
       button.textContent = "Copied!";
     } catch {
       button.textContent = "Copy failed";
@@ -325,6 +357,11 @@ async function init() {
       ].join("\n"));
     });
     document.getElementById("shareReport").hidden = false;
+    const message = document.getElementById("copyMessage");
+    message.addEventListener("click", () => {
+      const url = directUrl();
+      return copy(message, compressedReportLink(url), url);
+    });
     const button = document.getElementById("shortReport");
     button.addEventListener("click", () => copy(button, compressedReportLink(directUrl())));
   }
