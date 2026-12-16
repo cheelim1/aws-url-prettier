@@ -1,178 +1,117 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>AWS URL Prettier</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap"
-    rel="stylesheet"
-  >
   <style>
-    :root {
-      --bg-gradient-start: #141E30;
-      --bg-gradient-end: #243B55;
-      --accent-color: #007acc;
-      --light-text: #ffffff;
-      --subtle-text: rgba(255, 255, 255, 0.6);
-      --border-color: rgba(255, 255, 255, 0.2);
-    }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 0;
-      font-family: 'Fira Code', monospace;
-      background: linear-gradient(to bottom, var(--bg-gradient-start), var(--bg-gradient-end));
-      color: var(--light-text);
-      width: 420px;
-      min-height: 280px;
-      max-height: 600px;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      width: 400px;
+      background: #101926;
+      color: #f4f8ff;
+      font: 14px/1.45 system-ui, sans-serif;
+      color-scheme: dark;
+      accent-color: #61def0;
     }
-    .header {
-      width: 100%;
-      padding: 14px;
-      text-align: center;
-      font-size: 18px;
-      font-weight: 600;
-      border-bottom: 1px solid var(--border-color);
-    }
-    .content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      padding: 16px;
-      gap: 10px;
-      width: 100%;
-    }
-    .mode-toggle {
-      display: flex;
-      gap: 4px;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 4px;
-      border-radius: 6px;
-    }
-    .mode-toggle button {
-      flex: 1;
-      padding: 6px 10px;
-      background: transparent;
-      border: none;
-      color: var(--subtle-text);
-      cursor: pointer;
-      font-size: 12px;
-      font-family: inherit;
-      border-radius: 4px;
-    }
-    .mode-toggle button.active {
-      background: var(--accent-color);
-      color: white;
-    }
-    .detected {
-      font-size: 11px;
-      color: var(--subtle-text);
-      padding: 6px 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px dashed var(--border-color);
-      border-radius: 6px;
-      line-height: 1.5;
-    }
-    .detected strong { color: var(--light-text); font-weight: 500; }
-    .url-display {
-      width: 100%;
-      background-color: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border-color);
-      padding: 12px;
+    header, .row, #modeToggle { display: flex; align-items: center; gap: 9px; }
+    header { padding: 14px 20px; border-bottom: 1px solid #2a384b; font-weight: 650; }
+    main { padding: 18px 20px 8px; }
+    button, input { font: inherit; border-radius: 8px; }
+    button, summary { cursor: pointer; font-weight: 600; }
+    button { background: #26374c; color: inherit; border: none; padding: 9px 14px; }
+    button:hover { filter: brightness(1.12); }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 2px solid #7fe6fc; outline-offset: 3px; }
+    #settingsLink { margin-left: auto; background: transparent; color: #bdd0e4; font-size: 13px; padding: 4px; }
+    #settingsLink:hover, summary:hover { color: #73e3f3; }
+    h1 { margin: 0 0 5px; font-size: 20px; letter-spacing: -.4px; }
+    #detectedInfo, p, #reportForm { color: #b3c4d9; font-size: 13px; overflow-wrap: anywhere; }
+    #detectedInfo { margin-bottom: 16px; }
+    #reportSummary { margin: 0 0 10px; font-size: 13px; color: #83e4ed; overflow-wrap: anywhere; }
+    #dateOption { padding: 11px; background: #1a293c; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    #dateOption:not([hidden]) { display: flex; align-items: center; gap: 8px; }
+    #fixedDates { margin: 0; width: 16px; height: 16px; }
+    .primary { width: 100%; padding: 11px; background: #62ddec; color: #08202b; }
+    #shareReport, #dateOption { margin-bottom: 14px; }
+    p { margin: 8px 0 0; }
+    details { border-top: 1px solid #2a384b; }
+    summary { padding: 12px 0; color: #c7d7ea; font-size: 13px; }
+    #standard[open] { padding-bottom: 12px; }
+    #standard:has(summary[hidden]) { border: none; }
+    #modeToggle { margin-bottom: 10px; padding: 3px; background: #0a111c; border-radius: 9px; }
+    #modeToggle button { flex: 1; background: transparent; color: #b3c4d9; padding: 6px; }
+    #modeToggle .active { background: #26374c; color: white; }
+    #urlDisplay, #reportUrl {
+      background: #0b1320;
+      color: #d2e1f0;
+      border: 1px solid #34465c;
       border-radius: 8px;
-      word-wrap: break-word;
-      overflow-wrap: break-word;
-      position: relative;
-      font-size: 13px;
-      max-height: 130px;
-      overflow-y: auto;
-    }
-    .url-display::before {
-      content: "Updated URL";
-      font-size: 10px;
-      color: var(--subtle-text);
-      position: absolute;
-      top: -6px;
-      left: 12px;
-      background: linear-gradient(to bottom, var(--bg-gradient-start), var(--bg-gradient-end));
-      padding: 2px 4px;
-      border-radius: 4px;
-      transform: translateY(-50%);
-    }
-    .buttons {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-    button.action {
-      padding: 8px 16px;
-      background-color: var(--accent-color);
-      border: none;
-      border-radius: 4px;
-      color: #ffffff;
-      cursor: pointer;
-      font-weight: 600;
-      font-family: inherit;
-      transition: background-color 0.2s ease, transform 0.1s ease;
-    }
-    button.action:hover { background-color: #005b99; }
-    button.action:active { transform: scale(0.97); }
-    .warning {
-      width: 100%;
       padding: 10px;
-      border-radius: 6px;
-      background: rgba(255, 200, 0, 0.12);
-      border: 1px solid rgba(255, 200, 0, 0.3);
-      color: #ffd966;
-      font-size: 12px;
-      line-height: 1.4;
+      font: 12px/1.5 ui-monospace, monospace;
     }
-    .warning a { color: #ffd966; text-decoration: underline; cursor: pointer; }
-    .footer {
-      margin-bottom: 10px;
-      font-size: 11px;
-      color: var(--subtle-text);
+    #urlDisplay { max-height: 95px; overflow: auto; overflow-wrap: anywhere; margin-bottom: 10px; }
+    #reportUrl { flex: 1; min-width: 0; }
+    .row { margin: 8px 0; }
+    #reportError, #warningBox { color: #ffd28a; font-size: 13px; margin-bottom: 10px; }
+    footer {
       display: flex;
-      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #2a384b;
+      padding: 10px 20px;
+      color: #b3c4d9;
+      font-size: 12px;
     }
-    .footer a {
-      color: var(--subtle-text);
-      cursor: pointer;
-      text-decoration: underline;
-    }
+    #ssoStatus { background: transparent; color: #ffd28a; padding: 3px 0; }
+    #ssoStatus:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="header">AWS URL Prettier</div>
-  <div class="content">
-    <div id="warningBox" class="warning" style="display:none;"></div>
-
-    <div id="modeToggle" class="mode-toggle" style="display:none;">
-      <button id="ssoModeBtn" class="active">SSO link</button>
-      <button id="cleanModeBtn">Non SSO URL</button>
-    </div>
-
-    <div id="detectedInfo" class="detected" style="display:none;"></div>
-
-    <div id="urlDisplay" class="url-display">Loading...</div>
-    <div class="buttons">
-      <button id="showFullBtn" class="action" style="display: none;">Show Full</button>
-      <button id="copyBtn" class="action">Copy URL</button>
-    </div>
-  </div>
-  <div class="footer">
+  <header>
+    <img src="icon.png" width="26" height="26" alt="">
+    AWS URL Prettier
+    <button id="settingsLink">Settings</button>
+  </header>
+  <main>
+    <h1 id="title">Share console link</h1>
+    <div id="detectedInfo" hidden></div>
+    <div id="reportSummary" hidden></div>
+    <label id="dateOption" hidden>
+      <input type="checkbox" id="fixedDates" checked>
+      <span>Keep dates fixed · <span id="dateRange"></span></span>
+    </label>
+    <section id="shareReport" hidden>
+      <button class="primary" id="shortReport" aria-live="polite" aria-describedby="requirement">Copy compressed report link</button>
+      <p id="requirement">Recipients need AWS URL Prettier 1.2+ and access to the same AWS account to see this view.</p>
+    </section>
+    <details id="standard" open>
+      <summary id="standardLabel" hidden>Standard link options · No extension required</summary>
+      <div id="warningBox" hidden></div>
+      <div id="modeToggle" style="display:none">
+        <button id="ssoModeBtn">SSO link</button>
+        <button id="cleanModeBtn">Direct link</button>
+      </div>
+      <div id="urlDisplay" tabindex="0" aria-label="Link preview">Loading…</div>
+      <button id="copyBtn" class="primary" aria-live="polite" disabled>Copy URL</button>
+    </details>
+    <form id="reportForm" hidden>
+      <details>
+        <summary>Open a report in this account</summary>
+        <label for="reportUrl">Paste a compressed or direct Cost Explorer link.</label>
+        <div class="row">
+          <input id="reportUrl" type="url" required placeholder="https://…#/cost-explorer?…">
+          <button>Open report</button>
+        </div>
+        <div id="reportError" role="alert"></div>
+      </details>
+    </form>
+  </main>
+  <footer>
     <span>By CL</span>
-    <a id="settingsLink">Settings</a>
-  </div>
+    <button id="ssoStatus" hidden>SSO not configured · Set up</button>
+  </footer>
+  <script src="report.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
