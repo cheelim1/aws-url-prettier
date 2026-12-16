@@ -4,7 +4,6 @@ async function openSharedReport() {
   if (document.readyState === "loading") {
     await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
   }
-  if (!document.querySelector('meta[name="awsc-session-data"]')) return;
 
   try {
     const report = await expandReport(hash);

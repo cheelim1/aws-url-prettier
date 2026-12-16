@@ -52,7 +52,7 @@ test("direct and compressed reports preserve filters in the current session", as
   const navigator = { clipboard: { writeText: async url => { copied = url; } } };
   const codecs = { Blob, Response, CompressionStream, DecompressionStream, btoa, atob, TextDecoder, URLSearchParams };
   const init = runInNewContext(popup + "\ninit", {
-    chrome, document, navigator, window: { close() {} }, URL, ...codecs, setTimeout() {},
+    chrome, document, navigator, window: { close() {} }, URL: class extends URL { static parse = undefined; }, ...codecs, setTimeout() {},
   });
 
   document.getElementById("fixedDates").checked = true;
@@ -60,13 +60,21 @@ test("direct and compressed reports preserve filters in the current session", as
   assert.equal(elements.urlDisplay.textContent, fixed);
   assert.equal(elements.dateOption.hidden, false);
   assert.equal(elements.ssoStatus.hidden, false);
-  assert.equal(elements.standard.open, false);
+  assert.equal(elements.copyBtn.textContent, "Copy AWS report link");
+  assert.equal(elements.standardHint.hidden, false);
   assert.equal(elements.shareReport.hidden, false);
   elements.fixedDates.checked = false;
   elements.fixedDates.change();
   assert.equal(elements.urlDisplay.textContent, report);
   elements.fixedDates.checked = true;
   elements.fixedDates.change();
+  await elements.copySteps.click();
+  const lines = copied.split("\n");
+  assert.equal(lines[1], base.slice(0, -1));
+  const recipient = new URL(lines[1].replace("https://", "https://other."));
+  recipient.hash = lines.at(-1);
+  assert.equal(recipient.href, fixed.replace("https://", "https://other."));
+  assert.ok(!copied.includes("awsUrlPrettier="));
   await elements.shortReport.click();
   assert.ok(copied.length < report.length);
   assert.ok(copied.startsWith(base + "awsUrlPrettier="));
@@ -76,8 +84,7 @@ test("direct and compressed reports preserve filters in the current session", as
   const location = { pathname: "/costmanagement/home", hash: new URL(copied).hash, replace: hash => { restored = hash; } };
   const context = { ...codecs, window: { addEventListener() {} }, location, document: { querySelector: () => null } };
   await runInNewContext(script, { ...context });
-  assert.equal(restored, undefined);
-  context.document.querySelector = () => ({});
+  assert.equal(restored, new URL(fixed).hash);
   let handleHash;
   context.window.addEventListener = (event, handler) => {
     assert.equal(event, "hashchange");
@@ -100,6 +107,9 @@ test("direct and compressed reports preserve filters in the current session", as
   assert.equal(elements.reportForm.hidden, false);
   const submit = () => elements.reportForm.submit({ preventDefault() {} });
   document.getElementById("reportUrl").value = report.replace("amazon.com", "amazon.com.example.org");
+  await submit();
+  assert.equal(updated, undefined);
+  elements.reportUrl.value = "invalid";
   await submit();
   assert.equal(updated, undefined);
   elements.reportUrl.value = base + "awsUrlPrettier=broken";

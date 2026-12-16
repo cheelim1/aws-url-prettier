@@ -16,8 +16,10 @@ Cuz, i can't think of a better name while building this and naming is hard.
 
 ### Sharing a filtered Cost Explorer view
 
-If AWS returns HTTP 400 during sign-in, open the original filtered report and choose **Copy compressed report link**. Both browsers need version 1.2 or later with site access enabled for the AWS console. The recipient should open the link in a new tab and select the same account. The link uses the recipient's session independently of the SSO setting.
+Choose **Copy AWS report link** to share filters and dates with colleagues who have access to the same AWS account. Recipients can open standard AWS links without this extension. Multi-session users should select the intended account and role.
 
-The extension compresses the report settings locally and restores them on the signed-in Cost Explorer page. Anyone with the link can decode those settings, including tag names and filter values. AWS permissions still determine which costs appear. Without the extension, AWS may show an unfiltered view. Check the dates and filters before using the figures.
+If AWS returns HTTP 400 for a long link, expand **Long link fails at sign-in?** and select **Copy sharing instructions**. Send the entire message as plain text. It includes a short Cost Explorer link and the full report fragment. After signing in, the recipient pastes the fragment over the existing `#` and everything after it in the address bar. This preserves their session hostname and keeps the filters out of the sign-in URL. No extension is required on their browser.
 
-**Copy URL** still creates a standard link. If sign-in fails, open Cost Explorer first and paste the standard or compressed link into **Open a report in this account** in the extension.
+**Compressed link** is optional. It uses the recipient’s session independently of the SSO setting and requires AWS URL Prettier 1.2+ with AWS console site access on both browsers. Without the extension, AWS may show an unfiltered view. Open the compressed link in a new tab or paste it into **Open a report in this account** in the extension.
+
+Anyone with either link can read the report settings, including tags and filter values. AWS permissions determine which costs appear. Check the account, dates and filters before using the figures.

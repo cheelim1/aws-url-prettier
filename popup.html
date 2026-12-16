@@ -33,12 +33,11 @@
     #dateOption:not([hidden]) { display: flex; align-items: center; gap: 8px; }
     #fixedDates { margin: 0; width: 16px; height: 16px; }
     .primary { width: 100%; padding: 11px; background: #62ddec; color: #08202b; }
-    #shareReport, #dateOption { margin-bottom: 14px; }
+    #standard, #dateOption { margin-bottom: 14px; }
     p { margin: 8px 0 0; }
     details { border-top: 1px solid #2a384b; }
     summary { padding: 12px 0; color: #c7d7ea; font-size: 13px; }
-    #standard[open] { padding-bottom: 12px; }
-    #standard:has(summary[hidden]) { border: none; }
+    #shortReport, #copySteps { margin: 10px 0 14px; width: 100%; }
     #modeToggle { margin-bottom: 10px; padding: 3px; background: #0a111c; border-radius: 9px; }
     #modeToggle button { flex: 1; background: transparent; color: #b3c4d9; padding: 6px; }
     #modeToggle .active { background: #26374c; color: white; }
@@ -81,19 +80,28 @@
       <input type="checkbox" id="fixedDates" checked>
       <span>Keep dates fixed · <span id="dateRange"></span></span>
     </label>
-    <section id="shareReport" hidden>
-      <button class="primary" id="shortReport" aria-live="polite" aria-describedby="requirement">Copy compressed report link</button>
-      <p id="requirement">Recipients need AWS URL Prettier 1.2+ and access to the same AWS account to see this view.</p>
-    </section>
-    <details id="standard" open>
-      <summary id="standardLabel" hidden>Standard link options · No extension required</summary>
+    <section id="standard">
       <div id="warningBox" hidden></div>
       <div id="modeToggle" style="display:none">
         <button id="ssoModeBtn">SSO link</button>
         <button id="cleanModeBtn">Direct link</button>
       </div>
-      <div id="urlDisplay" tabindex="0" aria-label="Link preview">Loading…</div>
+      <details id="preview" open style="border: none">
+        <summary id="previewLabel" hidden>Preview AWS link</summary>
+        <div id="urlDisplay" tabindex="0" aria-label="Link preview">Loading…</div>
+      </details>
       <button id="copyBtn" class="primary" aria-live="polite" disabled>Copy URL</button>
+      <p id="standardHint" hidden>No extension required. Recipients need access to the same AWS account.</p>
+    </section>
+    <details id="manualShare" hidden>
+      <summary>Long link fails at sign-in?</summary>
+      <p>Send a short sign-in link and the full report settings. Your colleague pastes the settings into the signed-in tab. No extension required.</p>
+      <button id="copySteps" aria-live="polite">Copy sharing instructions</button>
+    </details>
+    <details id="shareReport" hidden>
+      <summary>Compressed link · Requires extension</summary>
+      <p id="requirement">Use this for long reports only if recipients have AWS URL Prettier 1.2+. Otherwise AWS may show an unfiltered view.</p>
+      <button id="shortReport" aria-live="polite" aria-describedby="requirement">Copy compressed report link</button>
     </details>
     <form id="reportForm" hidden>
       <details>

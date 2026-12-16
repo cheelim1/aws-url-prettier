@@ -184,22 +184,21 @@ async function init() {
     form.hidden = false;
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const report = URL.parse(document.getElementById("reportUrl").value);
-      if (!report || !isCostExplorer(report) || !report.hash.startsWith(reportPrefix)) {
-        error.textContent = "Paste a Cost Explorer report link with filters.";
-        return;
-      }
-      // Keep the signed-in session host and change only the report fragment.
       try {
+        const report = new URL(document.getElementById("reportUrl").value);
+        if (!isCostExplorer(report) || !report.hash.startsWith(reportPrefix)) {
+          error.textContent = "Paste a Cost Explorer report link with filters.";
+          return;
+        }
         if (report.hash.startsWith(compressedPrefix)) {
           report.hash = await expandReport(report.hash);
         }
         if (!isReportQuery(report.hash.slice(reportPrefix.length))) throw new Error("Invalid filters");
+        active.hash = report.hash;
       } catch {
         error.textContent = "Couldn’t read the filters. Paste the complete report link.";
         return;
       }
-      active.hash = report.hash;
       try {
         await chrome.tabs.update(tab.id, { url: active.href });
         window.close();
@@ -245,8 +244,8 @@ async function init() {
   }
 
   function directUrl() { return fixedDates.checked ? fixedUrl : cleanUrl; }
-  function ssoLink() {
-    return buildSsoUrl({ ssoPortal, accountId: ctx.accountId, roleName: ctx.roleName, destination: directUrl() });
+  function ssoLink(destination = directUrl()) {
+    return buildSsoUrl({ ssoPortal, accountId: ctx.accountId, roleName: ctx.roleName, destination });
   }
 
   const ssoUrl = ssoLink();
@@ -306,8 +305,25 @@ async function init() {
   copyBtn.addEventListener("click", () => copy(copyBtn, currentUrl()));
   if (isCostExplorer(active) && isReportQuery(active.hash.slice(reportPrefix.length))) {
     document.getElementById("title").textContent = "Share Cost Explorer report";
-    document.getElementById("standard").open = false;
-    document.getElementById("standardLabel").hidden = false;
+    copyBtn.textContent = "Copy AWS report link";
+    document.getElementById("preview").open = false;
+    document.getElementById("previewLabel").hidden = false;
+    document.getElementById("standardHint").hidden = false;
+    document.getElementById("manualShare").hidden = false;
+    const steps = document.getElementById("copySteps");
+    steps.addEventListener("click", () => {
+      const page = new URL(directUrl());
+      const settings = page.hash;
+      page.hash = "#/cost-explorer";
+      const start = mode === "sso" ? ssoLink(page.href) : page.href;
+      return copy(steps, [
+        "1. Open Cost Explorer in the intended AWS account and wait for it to load.",
+        start,
+        "2. In that tab’s address bar, replace everything from # onward with the entire line below, including #. Keep the address before # unchanged and press Enter.",
+        "",
+        settings,
+      ].join("\n"));
+    });
     document.getElementById("shareReport").hidden = false;
     const button = document.getElementById("shortReport");
     button.addEventListener("click", () => copy(button, compressedReportLink(directUrl())));
