@@ -17,7 +17,7 @@ Cuz, i can't think of a better name while building this and naming is hard.
 
 ### Sharing a filtered Cost Explorer view
 
-Choose **Copy AWS report link** to share filters and dates with colleagues who have access to the same AWS account. Recipients can open standard AWS links without this extension. Multi-session users should select the intended account and role.
+Choose **Copy AWS report link** to share filters and dates with anyone who has access to the same AWS account. Recipients can open standard AWS links without this extension. Multi-session users should select the intended account and role.
 
 If AWS returns HTTP 400 for a long link, expand **Long link fails at sign-in?** and select **Copy sharing instructions**. Send the entire message as plain text. It includes a short Cost Explorer link and the full report fragment. After signing in, the recipient pastes the fragment over the existing `#` and everything after it in the address bar. This preserves their session hostname and keeps the filters out of the sign-in URL. No extension is required on their browser.
 
